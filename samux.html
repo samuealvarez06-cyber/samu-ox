@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SamuX OS - Prototipo</title>
+    <style>
+        :root {
+            --bg-dark: #121212;
+            --bg-panel: rgba(30, 30, 30, 0.85);
+            --text-light: #e0e0e0;
+            --accent: #00ffcc;
+            --window-bg: #1e1e1e;
+            --border-color: #333;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            user-select: none;
+        }
+
+        body {
+            background: linear-gradient(135deg, #0f2027, #203a43, #2c5364);
+            color: var(--text-light);
+            height: 100vh;
+            overflow: hidden;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        /* --- LOGIN SCREEN --- */
+        #login-screen {
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            background: var(--bg-dark); z-index: 9999;
+            display: flex; flex-direction: column; justify-content: center; align-items: center;
+            transition: opacity 0.5s ease;
+        }
+        #login-screen h1 { font-size: 4rem; letter-spacing: 5px; margin-bottom: 20px; color: var(--accent); }
+        .avatar { width: 100px; height: 100px; background: #333; border-radius: 50%; margin-bottom: 20px; border: 2px solid var(--accent); }
+        input[type="password"] {
+            padding: 10px; width: 250px; border-radius: 5px; border: 1px solid var(--border-color);
+            background: #222; color: white; text-align: center; margin-bottom: 20px; outline: none;
+        }
+        button {
+            padding: 10px 30px; background: var(--accent); color: #000; border: none; font-weight: bold;
+            border-radius: 5px; cursor: pointer; transition: 0.3s;
+        }
+        button:hover { background: #00cca3; }
+
+        /* --- DESKTOP --- */
+        #desktop { width: 100%; height: 100%; position: relative; }
+
+        .desktop-icon {
+            width: 80px; text-align: center; margin: 20px; cursor: pointer; padding: 10px; border-radius: 5px; transition: 0.2s;
+        }
+        .desktop-icon:hover { background: rgba(255, 255, 255, 0.1); }
+        .desktop-icon .icon { font-size: 2rem; margin-bottom: 5px; }
+        .desktop-icon span { font-size: 0.8rem; text-shadow: 1px 1px 2px #000; }
+
+        /* --- VENTANAS --- */
+        .window {
+            position: absolute; top: 100px; left: 150px; width: 600px; height: 400px;
+            background: var(--window-bg); border: 1px solid var(--border-color); border-radius: 8px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5); display: none; flex-direction: column; overflow: hidden;
+        }
+        .window-header {
+            background: #252525; padding: 10px; display: flex; justify-content: space-between;
+            align-items: center; cursor: move; border-bottom: 1px solid var(--border-color);
+        }
+        .window-controls span {
+            display: inline-block; width: 12px; height: 12px; border-radius: 50%; margin-right: 5px; cursor: pointer;
+        }
+        .close-btn { background: #ff5f56; }
+        .min-btn { background: #ffbd2e; }
+        .max-btn { background: #27c93f; }
+        .window-title { font-size: 0.9rem; font-weight: bold; color: #aaa; }
+
+        /* EXPLORADOR DE ARCHIVOS */
+        .explorer-content { display: flex; height: 100%; }
+        .sidebar { width: 200px; background: #1a1a1a; border-right: 1px solid var(--border-color); padding: 10px; }
+        .sidebar h4 { font-size: 0.7rem; color: #888; margin: 15px 0 5px 0; text-transform: uppercase;}
+        .sidebar ul { list-style: none; font-size: 0.9rem; }
+        .sidebar li { padding: 5px; cursor: pointer; border-radius: 4px; }
+        .sidebar li:hover { background: #333; }
+        .main-view { flex: 1; padding: 20px; display: grid; grid-template-columns: repeat(4, 1fr); gap: 15px; align-content: start; }
+        .file-item { text-align: center; cursor: pointer; padding: 10px; border-radius: 5px; }
+        .file-item:hover { background: rgba(255, 255, 255, 0.1); }
+        .file-item .icon { font-size: 2.5rem; color: #aaa; }
+        .file-item span { display: block; font-size: 0.8rem; margin-top: 5px; }
+
+        /* TERMINAL */
+        .terminal-content { background: #000; height: 100%; padding: 10px; font-family: 'Courier New', Courier, monospace; overflow-y: auto; }
+        .term-output { color: #ccc; margin-bottom: 10px; white-space: pre-wrap;}
+        .term-input-line { display: flex; color: var(--accent); }
+        .term-input-line span { margin-right: 10px; }
+        .term-input { background: transparent; border: none; color: #fff; font-family: 'Courier New', Courier, monospace; font-size: 1rem; width: 100%; outline: none; }
+
+        /* NAVEGADOR */
+        .browser-toolbar { background: #2a2a2a; padding: 10px; display: flex; gap: 10px; border-bottom: 1px solid var(--border-color); }
+        .browser-btn { background: #444; border: none; color: white; padding: 5px 15px; border-radius: 4px; cursor: pointer; }
+        .browser-btn:hover { background: #555; }
+        .browser-url { flex: 1; padding: 5px 10px; border-radius: 4px; border: none; background: #111; color: white; outline: none; }
+
+        /* --- DOCK Y MENÚS --- */
+        #taskbar {
+            position: absolute; bottom: 0; width: 100%; height: 50px;
+            background: var(--bg-panel); backdrop-filter: blur(10px); border-top: 1px solid var(--border-color);
+            display: flex; justify-content: space-between; align-items: center; padding: 0 20px;
+        }
+        .task-left { display: flex; align-items: center; gap: 15px; }
+        .start-btn { font-weight: bold; font-size: 1.5rem; color: var(--accent); cursor: pointer; }
+        .task-icon { font-size: 1.5rem; cursor: pointer; padding: 5px; border-radius: 5px; }
+        .task-icon:hover { background: rgba(255,255,255,0.1); }
+        .task-right { display: flex; gap: 15px; align-items: center; cursor: pointer;}
+
+        #start-menu {
+            position: absolute; bottom: 60px; left: 20px; width: 300px; height: 400px;
+            background: var(--bg-panel); backdrop-filter: blur(10px); border: 1px solid var(--border-color); border-radius: 10px;
+            display: none; padding: 20px; box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+        }
+        .menu-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 15px; }
+
+        #notification-center {
+            position: absolute; top: 0; right: -350px; width: 300px; height: calc(100% - 50px);
+            background: var(--bg-panel); backdrop-filter: blur(10px); border-left: 1px solid var(--border-color);
+            transition: right 0.3s ease; padding: 20px;
+        }
+        .notif-card { background: #333; padding: 15px; border-radius: 5px; margin-bottom: 10px; border-left: 4px solid var(--accent); }
+    </style>
+</head>
+<body>
+
+    <div id="login-screen">
+        <h1>SamuX</h1>
+        <div class="avatar"></div>
+        <p style="margin-bottom: 10px;">samuel</p>
+        <input type="password" placeholder="Contraseña">
+        <button onclick="login()">Ingresar</button>
+    </div>
+
+    <div id="desktop">
+        <div style="display: flex; flex-direction: column;">
+            <div class="desktop-icon" onclick="openWindow('explorer')">
+                <div class="icon">📁</div><span>Archivos</span>
+            </div>
+            <div class="desktop-icon" onclick="openWindow('terminal')">
+                <div class="icon">💻</div><span>sx-sh</span>
+            </div>
+            <div class="desktop-icon" onclick="openWindow('browser')">
+                <div class="icon">🌍</div><span>Navegador</span>
+            </div>
+        </div>
+
+        <div class="window" id="window-explorer">
+            <div class="window-header" onmousedown="dragWindow(event, 'window-explorer')">
+                <div class="window-controls">
+                    <span class="close-btn" onclick="closeWindow('explorer')"></span>
+                    <span class="min-btn"></span><span class="max-btn"></span>
+                </div>
+                <div class="window-title">Explorador de Sistema - SamuX (EXT4)</div>
+                <div></div>
+            </div>
+            <div class="explorer-content">
+                <div class="sidebar">
+                    <h4>Ubicaciones</h4>
+                    <ul><li>> Raíz (/)</li><li style="background: #333;">> Home</li><li>> Descargas</li></ul>
+                    <h4>Dispositivos</h4>
+                    <ul><li>💽 Disco Local</li><li>🔌 USB Kingston</li></ul>
+                </div>
+                <div class="main-view">
+                    <div class="file-item"><div class="icon">📁</div><span>App_Contactos</span></div>
+                    <div class="file-item"><div class="icon">📄</div><span>main.java</span></div>
+                    <div class="file-item"><div class="icon">📊</div><span>dataset.csv</span></div>
+                </div>
+            </div>
+        </div>
+
+        <div class="window" id="window-terminal" style="top: 150px; left: 200px; width: 500px; height: 350px;">
+            <div class="window-header" onmousedown="dragWindow(event, 'window-terminal')">
+                <div class="window-controls">
+                    <span class="close-btn" onclick="closeWindow('terminal')"></span>
+                    <span class="min-btn"></span><span class="max-btn"></span>
+                </div>
+                <div class="window-title">samuel@samux: ~ (sx-sh)</div>
+                <div></div>
+            </div>
+            <div class="terminal-content" id="term-container">
+                <div class="term-output" id="term-output">SamuX Kernel v1.0.0 interactivo.<br>Escribe 'sx-fetch', 'sx-clean' o 'sx-run'.</div>
+                <div class="term-input-line">
+                    <span>samuel@samux:~$</span>
+                    <input type="text" class="term-input" id="term-input" autocomplete="off">
+                </div>
+            </div>
+        </div>
+
+        <div class="window" id="window-browser" style="top: 80px; left: 300px; width: 800px; height: 500px;">
+            <div class="window-header" onmousedown="dragWindow(event, 'window-browser')">
+                <div class="window-controls">
+                    <span class="close-btn" onclick="closeWindow('browser')"></span>
+                    <span class="min-btn"></span><span class="max-btn"></span>
+                </div>
+                <div class="window-title">Navegador Web - SamuX</div>
+                <div></div>
+            </div>
+            <div class="browser-toolbar">
+                <button class="browser-btn" onclick="document.getElementById('browser-frame').src = document.getElementById('browser-frame').src">🔄</button>
+                <input type="text" id="url-input" class="browser-url" value="https://es.wikipedia.org/wiki/Sistema_operativo" onkeypress="if(event.key === 'Enter') navigateBrowser()">
+                <button class="browser-btn" onclick="navigateBrowser()">Ir</button>
+            </div>
+            <iframe id="browser-frame" src="https://es.wikipedia.org/wiki/Sistema_operativo" style="width: 100%; height: 100%; border: none; background: white;"></iframe>
+        </div>
+
+        <div id="start-menu">
+            <input type="text" placeholder="Buscar aplicaciones..." style="width: 100%; padding: 10px; margin-bottom: 20px; background: #333; border: none; color: white; border-radius: 5px;">
+            <div class="menu-grid">
+                <div class="desktop-icon" onclick="openWindow('explorer'); toggleMenu();"><div class="icon">📁</div><span>Archivos</span></div>
+                <div class="desktop-icon" onclick="openWindow('terminal'); toggleMenu();"><div class="icon">💻</div><span>Terminal</span></div>
+                <div class="desktop-icon" onclick="openWindow('browser'); toggleMenu();"><div class="icon">🌍</div><span>Navegador</span></div>
+            </div>
+        </div>
+
+        <div id="notification-center">
+            <h3 style="margin-bottom: 20px;">Centro de Control</h3>
+            <div class="notif-card"><strong>Hardware</strong><br><span style="font-size: 0.8rem; color: #aaa;">Nuevo dispositivo detectado: USB montado.</span></div>
+        </div>
+
+        <div id="taskbar">
+            <div class="task-left">
+                <div class="start-btn" onclick="toggleMenu()">SX</div>
+                <div class="task-icon" onclick="openWindow('explorer')">📁</div>
+                <div class="task-icon" onclick="openWindow('terminal')">💻</div>
+                <div class="task-icon" onclick="openWindow('browser')">🌍</div>
+            </div>
+            <div class="task-right" onclick="toggleNotifs()">
+                <span>🔋 85%</span><span>📶 Red</span><span id="clock">10:00 PM</span>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Reloj
+        function updateClock() { document.getElementById('clock').innerText = new Date().toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'}); }
+        setInterval(updateClock, 1000); updateClock();
+
+        // Login
+        function login() { document.getElementById('login-screen').style.opacity = '0'; setTimeout(() => { document.getElementById('login-screen').style.display = 'none'; }, 500); }
+
+        // Toggles
+        function toggleMenu() { const m = document.getElementById('start-menu'); m.style.display = m.style.display === 'block' ? 'none' : 'block'; }
+        function toggleNotifs() { const p = document.getElementById('notification-center'); p.style.right = p.style.right === '0px' ? '-350px' : '0px'; }
+
+        // Ventanas y Arrastre
+        let highestZ = 10;
+        function openWindow(id) { const w = document.getElementById('window-' + id); w.style.display = 'flex'; w.style.zIndex = highestZ++; }
+        function closeWindow(id) { document.getElementById('window-' + id).style.display = 'none'; }
+        
+        function dragWindow(e, windowId) {
+            const win = document.getElementById(windowId); win.style.zIndex = highestZ++;
+            let pos1 = 0, pos2 = 0, pos3 = e.clientX, pos4 = e.clientY;
+            document.onmouseup = () => { document.onmouseup = null; document.onmousemove = null; };
+            document.onmousemove = (e) => {
+                e.preventDefault();
+                pos1 = pos3 - e.clientX; pos2 = pos4 - e.clientY; pos3 = e.clientX; pos4 = e.clientY;
+                win.style.top = (win.offsetTop - pos2) + "px"; win.style.left = (win.offsetLeft - pos1) + "px";
+            };
+        }
+
+        // Navegador
+        function navigateBrowser() {
+            let url = document.getElementById('url-input').value;
+            if (!url.startsWith('http://') && !url.startsWith('https://')) url = 'https://' + url;
+            document.getElementById('browser-frame').src = url;
+        }
+
+        // Terminal
+        const termInput = document.getElementById('term-input');
+        const termOutput = document.getElementById('term-output');
+        const termContainer = document.getElementById('term-container');
+
+        termInput.addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                const cmd = termInput.value.trim();
+                let response = "";
+                termOutput.innerHTML += `<br><span style="color:var(--accent);">samuel@samux:~$</span> ${cmd}`;
+                
+                if (cmd === 'sx-fetch') { response = `\n   ______         Sistema: SamuX OS 1.0\n  / __/ |/_       Kernel: Linux Monolítico\n _\\ \\_>  <        Shell: sx-sh\n/___/_/|_|        RAM: 6.2GB / 16.0GB`; } 
+                else if (cmd === 'sx-clean') { response = "Limpiando caché... OK\nEspacio liberado: 1.2 GB."; } 
+                else if (cmd.startsWith('sx-run')) { response = "Ejecutando proceso en Sandbox..."; } 
+                else if (cmd !== '') { response = `sx-sh: comando no encontrado: ${cmd}`; }
+                
+                if(response) termOutput.innerHTML += `<br>${response}`;
+                termInput.value = ''; termContainer.scrollTop = termContainer.scrollHeight;
+            }
+        });
+        document.getElementById('window-terminal').addEventListener('mousedown', () => termInput.focus());
+    </script>
+</body>
+</html>
